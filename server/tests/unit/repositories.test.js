@@ -19,6 +19,7 @@ vi.mock('../../src/database/mysql.js', () => ({
 const historyRepo = await import('../../src/database/repositories/historyRepo.js');
 const notificationRepo = await import('../../src/database/repositories/notificationRepo.js');
 const queueRepo = await import('../../src/database/repositories/queueRepo.js');
+const reportRepo = await import('../../src/database/repositories/reportRepo.js');
 const servicesRepo = await import('../../src/database/repositories/servicesRepo.js');
 const userRepo = await import('../../src/database/repositories/userRepo.js');
 
@@ -253,6 +254,34 @@ describe('historyRepo', () => {
     const row = await historyRepo.insert({ userId: 'u1', outcome: 'seen' });
     expect(row).toEqual({ id: 'h-new', userId: 'u1', outcome: 'seen' });
     expect(call(sql.query).params).toEqual([row]);
+  });
+});
+
+describe('reportRepo', () => {
+  it('reads visits with the patient in a date range, filters bound as parameters', async () => {
+    await reportRepo.listVisits({ from: '2026-10-01', to: '2026-10-31' });
+    const plain = call(sql.query);
+    expect(plain.text).toContain('FROM visit_history h JOIN user_credentials c ON c.id = h.userId');
+    expect(plain.text).toContain('LEFT JOIN user_profiles p ON p.email = c.email');
+    expect(plain.text).toMatch(/WHERE h\.date BETWEEN \? AND \? ORDER BY h\.leftAt, h\.id$/);
+    expect(plain.params).toEqual(['2026-10-01', '2026-10-31']);
+
+    await reportRepo.listVisits({
+      from: '2026-10-01',
+      to: '2026-10-31',
+      serviceIds: ['s1', 's2'],
+      outcomes: ['seen'],
+    });
+    const filtered = call(sql.query, 1);
+    expect(filtered.text).toContain('AND h.serviceId IN (?) AND h.outcome IN (?)');
+    expect(filtered.params).toEqual(['2026-10-01', '2026-10-31', ['s1', 's2'], ['seen']]);
+  });
+
+  it('lists every visit type found in history', async () => {
+    await reportRepo.listHistoryServices();
+    expect(call(sql.query).text).toBe(
+      'SELECT serviceId, MAX(serviceName) AS serviceName FROM visit_history GROUP BY serviceId ORDER BY serviceName'
+    );
   });
 });
 
