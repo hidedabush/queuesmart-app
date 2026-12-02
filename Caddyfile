@@ -1,0 +1,18 @@
+# SITE_ADDRESS is the VM's DNS name (Caddy gets a free HTTPS certificate for
+# it), or ":80" for plain HTTP when testing on your own machine.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	# /api/queues -> backend:4000/queues
+	handle_path /api/* {
+		reverse_proxy backend:4000
+	}
+
+	# The website. Pages without a file (/login, /admin/...) get index.html
+	# and the app's router picks the screen.
+	handle {
+		root * /srv
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+}

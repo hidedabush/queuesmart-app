@@ -247,40 +247,56 @@ only), `npm run deploy -- --lan` (Expo Go on the same Wi-Fi, no second
 tunnel). Run `npm run db:reset` in `server/` first if you want the demo to
 start from the original sample data.
 
-### Online server + local database (fixed address)
+### Host it on Azure (three containers, nothing on the laptop)
 
-The server and website run on [Render](https://render.com)'s free tier at a
-fixed `https://<name>.onrender.com` address. MySQL stays in Docker on the
-laptop, and Render reaches it through a free [playit.gg](https://playit.gg) TCP
-tunnel. **The site only works while the laptop is on, Docker is running and the
-playit agent is connected.** Render's free tier sleeps after 15 idle minutes,
-so the first visit after that takes about a minute.
+`docker-compose.prod.yml` runs QueueSmart as three containers on one Azure
+Linux VM:
 
 ```
-Browser / Expo Go ──https──> Render (API + website, render.yaml)
-                                 │ MySQL over TLS
-                                 ▼
-                          playit.gg tunnel ──> laptop: Docker MySQL :3306
+Internet ──https──> frontend   Caddy: the website + a free HTTPS certificate
+                       │ /api/*
+                       ▼
+                    backend    Node/Express (server/Dockerfile)
+                       │ private Docker network
+                       ▼
+                    database   MySQL 8.4, data in a Docker volume on the VM disk
 ```
 
-Once:
+Only the frontend is open to the internet. On first start the backend creates
+the tables and triggers and adds the demo data. Later restarts keep the data.
 
-1. In `server/`, run `npm run db:start`. Then edit
-   `server/src/database/remote-user.sql`, replacing `CHANGE_ME` with a long
-   random password (don't commit it), and run:
-   `docker compose exec -T mysql mysql -uroot -pqueuesmart < src/database/remote-user.sql`.
-   This creates `queuesmart_app`, an SSL-only user with access to the
-   `queuesmart` database only. The hosted server never uses `root`.
-2. Install the playit.gg agent, sign in, and add a **TCP** tunnel to local port
-   `3306`. Note the address it gives you, e.g. `abc.at.ply.gg:12345`.
-3. Push the branch to GitHub. On Render: **New → Blueprint**, pick this repo
-   (it reads `render.yaml`), and set
-   `DATABASE_URL=mysql://queuesmart_app:<password>@<playit-host>:<port>/queuesmart`.
-   `JWT_SECRET` is generated for you. Each push to the branch redeploys.
+**1. Create the VM** (Azure portal → Virtual machines → Create):
+- Image **Ubuntu Server 24.04 LTS**, size **B2s** (2 vCPU, 4 GB, about $0.05/hour)
+- Authentication: SSH public key. Inbound ports: **SSH (22), HTTP (80), HTTPS (443)**
+- After it's created: VM → Overview → **DNS name → Not configured**, and set
+  a label, e.g. `queuesmart` → `queuesmart.<region>.cloudapp.azure.com`
 
-Every time: open Docker Desktop, run `npm run db:start` in `server/`, and make
-sure the playit agent is running. Then open the Render address. For Expo Go,
-start Expo with `EXPO_PUBLIC_API_URL=https://<name>.onrender.com`.
+**2. On the VM** (`ssh azureuser@<dns-name>`):
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER && newgrp docker
+git clone https://github.com/hidedabush/queuesmart-app.git && cd queuesmart-app
+git checkout <your-branch>
+cp .env.prod.example .env
+nano .env    # SITE_ADDRESS = the DNS name; three secrets from: openssl rand -hex 24
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+The first build takes about 5 minutes. Then open `https://<dns-name>`.
+Demo logins: `admin@queuesmart.test` / `Admin#2026`, `patient@queuesmart.test` / `Patient#2026`.
+For Expo Go, start Expo with `EXPO_PUBLIC_API_URL=https://<dns-name>/api`.
+
+**Day to day**
+- Update after a push: `git pull && docker compose -f docker-compose.prod.yml up -d --build`
+- Logs: `docker compose -f docker-compose.prod.yml logs -f backend`
+- Back to the demo data: `docker compose -f docker-compose.prod.yml down -v`, then `up -d`
+- **When you're done: delete the VM's resource group** in the portal, so it
+  stops using credit. Stopping the VM alone still bills the disk and IP.
+
+Test it on your own machine first (plain HTTP on port 8088): make a `.env`
+with `SITE_ADDRESS=:80`, `HTTP_PORT=8088` and the three secrets, then run the
+same `up` command and open http://localhost:8088.
 
 ---
 

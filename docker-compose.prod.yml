@@ -1,0 +1,54 @@
+# QueueSmart in three containers, for the Azure VM (README.md, "Host it on
+# Azure"). Settings come from .env next to this file (copy .env.prod.example).
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Only the frontend is reachable from outside. The backend and the database
+# talk on Docker's private network.
+services:
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    # Lets the non-root app user create the triggers in triggers.sql.
+    command: --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set it in .env}
+      MYSQL_DATABASE: queuesmart
+      MYSQL_USER: queuesmart
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set it in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 3s
+      retries: 40
+
+  backend:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://queuesmart:${MYSQL_PASSWORD}@database:3306/queuesmart
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: web.Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  caddy-data:

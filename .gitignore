@@ -45,3 +45,6 @@ example
 
 # server test coverage report (generated)
 server/coverage/
+
+# production settings for docker-compose.prod.yml
+/.env
