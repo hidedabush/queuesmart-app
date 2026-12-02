@@ -24,7 +24,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-REM Sample activity so the dashboard and reports have numbers: visits that
+REM Sample activity so the dashboard has numbers: visits that
 REM ended today plus a few patients checking in now. Every run adds more;
 REM "npm run db:reset" in server\ starts over from the demo data.
 echo Adding sample visits ...

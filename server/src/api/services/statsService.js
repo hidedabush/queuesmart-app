@@ -14,7 +14,7 @@ export function today(now = Date.now()) {
 // Counts and average wait for a set of finished visits. The average wait is
 // the mean of (called - joined) over "seen" visits, in whole minutes, or null
 // when nobody was seen (no division by zero).
-export function summarize(rows) {
+function summarize(rows) {
   const count = (outcome) => rows.filter((row) => row.outcome === outcome).length;
   const waits = rows
     .filter((row) => row.outcome === 'seen' && row.calledAt && row.joinedAt)
