@@ -1,0 +1,16 @@
+{
+  // The server is plain Node.js. This file only stops Vite (under Vitest)
+  // from walking up to the app's tsconfig.json, whose Expo settings (from
+  // SDK 58) break test loading with "Vitest failed to find the runner".
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2023",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["**/*.js"],
+  "exclude": ["node_modules", "coverage"]
+}
