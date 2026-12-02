@@ -23,6 +23,16 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+
+REM Sample activity so the dashboard has numbers: visits that
+REM ended today plus a few patients checking in now. Every run adds more;
+REM "npm run db:reset" in server\ starts over from the demo data.
+echo Adding sample visits ...
+call npm run db:populate
+if errorlevel 1 (
+  echo.
+  echo Sample data was not added, see above. Starting the app anyway.
+)
 popd
 
 echo Starting backend on http://localhost:4000 ...

@@ -17,6 +17,13 @@ const pool = mysql.createPool({
   connectionLimit: 5,
   // DATE columns stay YYYY-MM-DD strings, as the API returns them.
   dateStrings: true,
+  // A hosted server reaches this MySQL through a TCP tunnel to the laptop:
+  // keep idle connections alive and give up on a dead tunnel quickly.
+  enableKeepAlive: true,
+  connectTimeout: 15_000,
+  // DATABASE_SSL=true encrypts the traffic. MySQL 8.4 in Docker uses a
+  // self-signed certificate, so it is not checked against a CA.
+  ...(process.env.DATABASE_SSL === 'true' && { ssl: { rejectUnauthorized: false } }),
 });
 
 export async function query(sql, params) {

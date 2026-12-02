@@ -22,7 +22,7 @@ make don't show up on anyone else's laptop. To share a snapshot, see
 | --- | --- | --- |
 | **Node.js 24 LTS** | https://nodejs.org | `node -v` prints v24.3 or newer (v22.13+ also works) |
 | **Git** | https://git-scm.com | `git --version` |
-| **Expo Go** (phone) | App Store / Google Play | Settings in the app shows version 57.x |
+| **Expo Go** (phone) | App Store / Google Play | Settings in the app shows version 58.x |
 | **MySQL Workbench** (optional) | `winget install --id Oracle.MySQLWorkbench --source winget`, or https://dev.mysql.com/downloads/workbench/ | Lets you look at the tables. The app does not need it. |
 
 ## 2. Get the code

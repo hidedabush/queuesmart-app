@@ -22,13 +22,13 @@ rules are in section 9.
    supports. `.nvmrc` pins 24 for anyone using `nvm` / `fnm`.
 2. **Git** — https://git-scm.com
 3. **VS Code** — https://code.visualstudio.com
-4. **Expo Go 57** on your phone — App Store or Google Play. This is how you test
+4. **Expo Go 58** on your phone — App Store or Google Play. This is how you test
    without installing Xcode or Android Studio. The project is pinned to
-   **Expo SDK 57** (React Native 0.86) to match Expo Go **57.x**. Check the
-   version under Settings in the Expo Go app: Expo Go only opens projects for
-   the SDK it was built for. If your store copy has already moved to 58, the QR
-   code will show an "incompatible SDK" error; the project then has to move
-   to SDK 58 as well (section 8).
+   **Expo SDK 58** (React Native 0.88, React 19.3) to match Expo Go **58.x**.
+   Check the version under Settings in the Expo Go app: Expo Go only opens
+   projects for the SDK it was built for. An older Expo Go (57) shows an
+   "incompatible SDK" error. Update it from the store. When the store moves to
+   Expo Go 59, the project has to move to SDK 59 too (section 8).
 5. **MySQL Workbench** (optional) — lets you view and edit the database's tables.
    The app does not need it. On Windows:
    ```bash
@@ -216,6 +216,72 @@ iPhone with Expo Go instead.
 > On campus Wi-Fi, devices are often isolated from each other and the QR code
 > will not connect. Run `npx expo start --tunnel` instead.
 
+### Deploy for the demo (free, from one laptop)
+
+One command puts QueueSmart online. The database, server and website run on
+this laptop, and [Cloudflare Quick Tunnels](https://try.cloudflare.com) give
+them a public `https://….trycloudflare.com` address. It needs no account and
+costs nothing. Phones can use the website or the real app in Expo Go, on any
+network.
+
+Once per laptop: open Docker Desktop and install the tunnel client.
+
+```bash
+winget install --id Cloudflare.cloudflared    # Mac: brew install cloudflared
+```
+
+Then, from the project root, run `npm run deploy` (or double-click
+`deploy-local.bat`). It:
+
+1. starts MySQL in Docker and adds the demo data if the database is empty
+2. builds the website into `dist/` (`npm run build:web`)
+3. starts the server on port 4000, which serves the API and the website
+4. prints the public **Website** address. Open it on any laptop or phone browser
+5. starts Expo behind a second tunnel and prints a QR code plus an `exp://`
+   link. Scan the QR code (or type the link) in Expo Go for the native app
+
+The addresses change every run, so share them after starting. Keep the window
+open during the demo: closing it (or Ctrl+C) takes the site offline, while
+MySQL and its data stay in Docker. Flags: `npm run deploy -- --no-phone` (website
+only), `npm run deploy -- --lan` (Expo Go on the same Wi-Fi, no second
+tunnel). Run `npm run db:reset` in `server/` first if you want the demo to
+start from the original sample data.
+
+### Online server + local database (fixed address)
+
+The server and website run on [Render](https://render.com)'s free tier at a
+fixed `https://<name>.onrender.com` address. MySQL stays in Docker on the
+laptop, and Render reaches it through a free [playit.gg](https://playit.gg) TCP
+tunnel. **The site only works while the laptop is on, Docker is running and the
+playit agent is connected.** Render's free tier sleeps after 15 idle minutes,
+so the first visit after that takes about a minute.
+
+```
+Browser / Expo Go ──https──> Render (API + website, render.yaml)
+                                 │ MySQL over TLS
+                                 ▼
+                          playit.gg tunnel ──> laptop: Docker MySQL :3306
+```
+
+Once:
+
+1. In `server/`, run `npm run db:start`. Then edit
+   `server/src/database/remote-user.sql`, replacing `CHANGE_ME` with a long
+   random password (don't commit it), and run:
+   `docker compose exec -T mysql mysql -uroot -pqueuesmart < src/database/remote-user.sql`.
+   This creates `queuesmart_app`, an SSL-only user with access to the
+   `queuesmart` database only. The hosted server never uses `root`.
+2. Install the playit.gg agent, sign in, and add a **TCP** tunnel to local port
+   `3306`. Note the address it gives you, e.g. `abc.at.ply.gg:12345`.
+3. Push the branch to GitHub. On Render: **New → Blueprint**, pick this repo
+   (it reads `render.yaml`), and set
+   `DATABASE_URL=mysql://queuesmart_app:<password>@<playit-host>:<port>/queuesmart`.
+   `JWT_SECRET` is generated for you. Each push to the branch redeploys.
+
+Every time: open Docker Desktop, run `npm run db:start` in `server/`, and make
+sure the playit agent is running. Then open the Render address. For Expo Go,
+start Expo with `EXPO_PUBLIC_API_URL=https://<name>.onrender.com`.
+
 ---
 
 ## 4. Project structure
@@ -347,41 +413,46 @@ adds these already — check before the first push, because committing
 ## 8. Dependencies and security
 
 **Adding or upgrading packages.** Use `npx expo install <package>` instead of
-`npm install <package>`. Expo picks the version that matches SDK 57 and what
-Expo Go 57 ships natively; a mismatched native package usually crashes on
-launch. **Do not bump `expo` to 58** unless every teammate's Expo Go has moved
-to 58 too. After any change, run:
+`npm install <package>`. Expo picks the version that matches SDK 58 and what
+Expo Go 58 ships natively; a mismatched native package usually crashes on
+launch. **Do not bump `expo` to 59** unless every teammate's Expo Go has moved
+to 59 too. After any change, run:
 
 ```bash
 npx expo install --check   # every package matches the SDK
 npx expo-doctor            # all checks should pass
 ```
 
-**Never run `npm audit fix --force`.** It "fixes" the advisories below by
-downgrading Expo to SDK 44 or jumping `expo-router` to SDK 58, and either one
-breaks the app in Expo Go 57.
+**Never run `npm audit fix --force`.** It "fixes" the advisory below by
+downgrading Expo to SDK 52, which breaks the app in Expo Go 58.
 
-**Known `npm audit` result: 21 (18 high, 3 moderate), all from 3 advisories.**
-`npm audit` lists every package that sits above a vulnerable one, so three
-advisories show up as 21 lines.
+**Known `npm audit` result: 3 moderate, all from 1 package.** `npm audit`
+lists every package that sits above a vulnerable one, so one vulnerable
+package shows up as 3 lines (`minimatch` → `@expo/fingerprint` → `expo`).
 
-| Advisory                                                                                                                                            | Where it comes from                                                   | Why it is accepted                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `braces` ≤3.0.3 — DoS from deeply nested glob patterns ([GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm))                   | Metro's file watcher on your laptop (`metro-file-map` → `micromatch`) | Metro only expands glob patterns from our own config, never from user input. 3.0.3 is the newest release, so no fix exists.                                                                                                 |
-| `node-forge` ≤1.4.0 — RSA signature check is too lenient ([GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv))                 | `@expo/cli` code signing for `expo-updates`, on your laptop           | We don't use `expo-updates` or code signing. 1.4.0 is the newest release, so no fix exists.                                                                                                                                 |
-| `decode-uri-component` ≤0.4.2 — slow decoding of malformed `%` sequences ([GHSA-vcc3-ghjq-m6fr](https://github.com/advisories/GHSA-vcc3-ghjq-m6fr)) | `expo-router` 57 → `query-string` 7, **in the app**                   | At worst, a malicious deep link could freeze the app on that one phone; no data is exposed. The only fix (0.5.0) is ESM-only and breaks `query-string` 7, so it can't be overridden. SDK 58's router drops this dependency. |
+| Advisory | Where it comes from | Why it is accepted |
+| --- | --- | --- |
+| `minimatch` 7.0.0–11.0.7 — slow matching of crafted glob patterns, and `escape()` mismatches ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)) | `@expo/fingerprint` on your laptop: it hashes project files to tell whether a native rebuild is needed | It only matches glob patterns from Expo's own config, never user input, and it never ships in the app. It clears when Expo releases a patched `@expo/fingerprint`; `npx expo install expo@~58 --fix` will pick that up. |
 
-The first two clear once Expo or Metro ships a patched release; upgrading
-within SDK 57 (`npx expo install expo@~57 --fix`) will pick that up. The third
-clears when the project moves to SDK 58. Any **new** advisory beyond these
-three should be looked at, not ignored.
+The SDK 57 advisories (`braces`, `node-forge`, `decode-uri-component`) are
+gone in SDK 58. The `uuid` override for `xcode` was removed too: SDK 58 uses
+`xcode@4`, which no longer depends on `uuid`. Any **new** advisory beyond
+the one above should be looked at, not ignored.
 
-**`overrides` in `package.json`.** `xcode` (used when building native iOS
-projects) pins `uuid@7`, which has a moderate advisory
-([GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq)). The
-override forces `uuid@^11.1.1` for `xcode` only. Do not widen it to `uuid@12+`:
-those versions are ESM-only and break `xcode`'s `require('uuid')`. Remove the
-override once `xcode` updates its own dependency.
+The server (`server/`) has its own packages: `cd server && npm audit` should
+report 0 vulnerabilities.
+
+**`server/tsconfig.json` is load-bearing.** The server is plain JavaScript,
+but Vitest (through Vite) reads the nearest `tsconfig.json`. Without the
+server's own file it walks up to the app's, whose SDK 58 settings make every
+test file fail with "Vitest failed to find the runner". Keep it, and keep its
+`include` covering all of `server/`.
+
+**Gesture Handler 3.** SDK 58 moves `react-native-gesture-handler` to v3. The
+`Gesture.Pan()` builder used for swiping away notifications
+(`src/app/user/dashboard.js`) still works but is deprecated in favour of hooks
+(`usePanGesture`). Move to the hooks before the builder is removed in a later
+release.
 
 **Why Reanimated and Worklets are listed even though no screen imports them.**
 `expo-router` depends on `react-native-drawer-layout`, which requires them, so
