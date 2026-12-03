@@ -17,6 +17,7 @@
     "db:reset": "node --env-file-if-exists=.env src/database/migrate.js --reset --seed",
     "db:empty": "node --env-file-if-exists=.env src/database/migrate.js --reset",
     "db:populate": "node --env-file-if-exists=.env src/database/populate.js",
+    "db:showcase": "node --env-file-if-exists=.env src/database/showcase.js",
     "db:live": "node --env-file-if-exists=.env src/database/live.js",
     "db:dump": "node --env-file-if-exists=.env src/database/dump.js",
     "db:load": "node --env-file-if-exists=.env src/database/migrate.js --load",
