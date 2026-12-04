@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
+import Button from '../../../frontend/components/Button';
 import { DashboardIcon, ReportsIcon, ServicesIcon } from '../../../frontend/components/TabIcons';
 import { useLayout } from '../../../frontend/hooks/useLayout';
+import { useServices } from '../../../frontend/state/ServicesStore';
 import { colors, fonts, headerOptions, layout } from '../../../frontend/theme';
 
 /**
@@ -10,11 +12,21 @@ import { colors, fonts, headerOptions, layout } from '../../../frontend/theme';
  */
 export default function AdminTabs() {
   const { isWide } = useLayout();
+  const { logout } = useServices();
 
   return (
     <Tabs
       screenOptions={{
         ...headerOptions,
+        headerRight: () => (
+          <Button
+            label="Log out"
+            onPress={logout}
+            variant="danger"
+            size="sm"
+            style={{ minHeight: 48, marginRight: 8 }}
+          />
+        ),
         sceneStyle: { backgroundColor: colors.bg },
         tabBarPosition: isWide ? 'left' : 'bottom',
         tabBarLabelPosition: isWide ? 'beside-icon' : 'below-icon',
