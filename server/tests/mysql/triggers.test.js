@@ -7,7 +7,7 @@ import { signalOf } from '../../src/database/signals.js';
 
 // npm run test:mysql: every trigger in src/database/triggers.sql against
 // DATABASE_URL, through the same repositories the API uses. Needs
-// `npm run db:migrate` first. Only touches the patients and visit types it
+// `npm run db:start` first. Only touches the patients and visit types it
 // creates and deletes them at the end.
 const tag = nextId('trg');
 const prefix = `Trigger ${tag}`;

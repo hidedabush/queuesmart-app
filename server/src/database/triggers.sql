@@ -1,5 +1,5 @@
 -- QueueSmart triggers: what the database does by itself when a row changes.
--- Run by `npm run db:migrate` after schema.sql. Each trigger is dropped and
+-- Run by `npm run db:start` (and db:populate/reset) after schema.sql. Each trigger is dropped and
 -- created again, so a changed rule replaces the old one.
 --
 -- These back up the rules the API already checks (servicesService.js,

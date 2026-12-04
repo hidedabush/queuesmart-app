@@ -7,7 +7,7 @@ import * as servicesRepo from "../../src/database/repositories/servicesRepo.js";
 import * as userRepo from "../../src/database/repositories/userRepo.js";
 
 // Runs against your real database, so it only touches rows it created
-// and deletes them at the end. Needs `npm run db:migrate` first.
+// and deletes them at the end. Needs `npm run db:start` first.
 const tag = nextId("test");
 const email = `${tag}@queuesmart.test`;
 const serviceName = `Test ${tag}`;

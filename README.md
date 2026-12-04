@@ -109,48 +109,26 @@ automatic and manual. The short version, with Docker Desktop open:
 
 ```bash
 cd server
-npm run db:start    # creates server/.env, starts MySQL in Docker, adds the demo data
+npm run db:start    # creates server/.env, starts MySQL in Docker, adds the sample data
 ```
 
 No Docker? Install MySQL yourself: [SETUP.md](SETUP.md), section 4B.
 
 Each teammate has their own database, so your changes stay on your laptop.
-When a teammate adds a table to `server/src/database/schema.sql`, run `npm run
-db:migrate` (or `npm run db:start`) from `server/`. It creates any missing
-tables and leaves existing ones alone. A change to an existing table needs
-`npm run db:reset` (below), or an `ALTER TABLE` in Workbench to keep the data.
+When a teammate changes `server/src/database/schema.sql`, run `npm run
+db:start` (new tables) or `npm run db:reset` (changed tables) from `server/`.
 
-**Sample data.** `npm run db:start` (or `npm run db:seed`) fills an empty
-database with:
-
-- 5 visit types and their queues (Prescription Refill closed)
-- 15 patients waiting in line
-- 8 visits that already finished today (served, no-show, canceled, removed),
-  so the admin dashboard's statistics have numbers
-- the notifications those finished visits were sent, already read
-- 3 past visits for the demo patient
+**Sample data and database commands: see [DATABASE.md](DATABASE.md).** In
+short: `npm run db:populate` fills an empty database, `npm run db:reset`
+**deletes everything** and loads the sample data again, `npm run db:status`
+shows what is there. The database also enforces its rules itself with
+triggers (`server/src/database/triggers.sql`, explained in
+`docs/A4-database-design.txt` section 10).
 
 | Account | Email | Password |
 | --- | --- | --- |
 | Office staff (admin) | `admin@queuesmart.test` | `Admin#2026` |
 | Demo patient | `patient@queuesmart.test` | `Patient#2026` |
-
-The other sample patients can't sign in: they were registered at the front
-desk. To start over, run `npm run db:reset`. It **deletes every table and all
-your data**, then rebuilds the tables and adds the sample data again.
-
-**Growing sample data, triggers and dumps.** The database also enforces its
-rules itself with triggers (`server/src/database/triggers.sql`, explained in
-`docs/A4-database-design.txt` section 10), so `npm run db:migrate` after
-pulling. These scripts change the data in your own database:
-
-| Command | What it does |
-| --- | --- |
-| `npm run db:empty` | **Deletes** every table and all data, and creates them again empty. |
-| `npm run db:populate` | Adds sample data on top of what is there: the demo data above if the database is empty, then on every open line a few visits that ended **today** and a few patients checking in now. Run it again to add more. |
-| `npm run db:live` | Keeps the office moving: every few seconds someone checks in, is called, is seen or cancels, through the app's own queue code (history and notifications included). Ctrl+C stops. |
-| `npm run db:dump` | Writes every table to `server/src/database/dump.sql`. |
-| `npm run db:load` | **Replaces** every table with that dump (also loads with `mysql ... < dump.sql`). |
 
 **Looking at the data in MySQL Workbench.**
 
@@ -263,7 +241,7 @@ Internet ──https──> frontend   Caddy: the website + a free HTTPS certifi
 ```
 
 Only the frontend is open to the internet. On first start the backend creates
-the tables and triggers and adds the demo data. Later restarts keep the data.
+the tables and triggers and adds the sample data. Later restarts keep the data.
 
 **1. Create the VM** (Azure portal → Virtual machines → Create):
 - Image **Ubuntu Server 24.04 LTS**, size **B2s** (2 vCPU, 4 GB, about $0.05/hour)
@@ -290,7 +268,7 @@ For Expo Go, start Expo with `EXPO_PUBLIC_API_URL=https://<dns-name>/api`.
 **Day to day**
 - Update after a push: `git pull && docker compose -f docker-compose.prod.yml up -d --build`
 - Logs: `docker compose -f docker-compose.prod.yml logs -f backend`
-- Back to the demo data: `docker compose -f docker-compose.prod.yml down -v`, then `up -d`
+- Back to the sample data: `docker compose -f docker-compose.prod.yml exec backend npm run db:reset` (more in [DATABASE.md](DATABASE.md))
 - **When you're done: delete the VM's resource group** in the portal, so it
   stops using credit. Stopping the VM alone still bills the disk and IP.
 
@@ -312,6 +290,7 @@ queuesmart-app/queuesmart-app/         the actual Expo project (package.json liv
         (tabs)/                  tab bar group — the brackets are not part of the URL
           dashboard.js           → /admin/dashboard       front desk board: every line at a glance
           services.js            → /admin/services        visit types (list)
+          profile.js             → /admin/profile         staff account: password, log out
         services/
           [id].js                → /admin/services/new    add a visit type
                                  → /admin/services/s1     edit a visit type

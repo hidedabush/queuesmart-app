@@ -3,13 +3,13 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// npm run db:start: from nothing to a running database with the demo data.
+// npm run db:start: from nothing to a running database with the sample data.
 //   1. creates server/.env from .env.example (with a random JWT_SECRET) if it
 //      is missing
 //   2. if DATABASE_URL is the Docker one, starts the MySQL container in
 //      docker-compose.yml and waits until it accepts connections
-//   3. creates any missing tables and the triggers, and adds the demo data
-//      if the database is empty
+//   3. creates any missing tables and the triggers, and adds the sample
+//      data (sampleData.js) if the database is empty
 // Safe to run every time: it keeps your .env, the container and your data.
 // start-all.bat runs it before starting the server.
 
@@ -78,7 +78,8 @@ async function main() {
 
   // Imported only now: mysql.js reads DATABASE_URL as it loads.
   const { query, close } = await import('./mysql.js');
-  const { counts, createTables, demoData, insertAll, isEmpty } = await import('./setup.js');
+  const { counts, createTables, insertAll, isEmpty } = await import('./setup.js');
+  const { sampleData } = await import('./sampleData.js');
 
   try {
     await waitForDatabase(query);
@@ -86,8 +87,8 @@ async function main() {
     console.log('Tables and triggers are ready.');
 
     if (await isEmpty()) {
-      await insertAll(demoData());
-      console.log('Added the demo data.');
+      await insertAll(sampleData());
+      console.log('Added the sample data.');
     } else {
       console.log('The database already has data, so it was left as is.');
     }

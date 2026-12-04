@@ -1,5 +1,5 @@
 -- QueueSmart database (A4). MySQL 8.0.16 or newer (CHECK constraints).
--- Run with `npm run db:migrate`; every statement is safe to run again.
+-- Run by `npm run db:start` (and db:populate/reset); every statement is safe to run again.
 -- Times the API returns are milliseconds since 1970 (BIGINT), the same
 -- numbers the app already uses. Calendar dates are DATE.
 

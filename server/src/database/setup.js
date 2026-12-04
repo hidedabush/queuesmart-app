@@ -1,9 +1,8 @@
 import { query, queryOne, transaction } from './mysql.js';
-import { sampleTables, seedTables } from './seed.js';
 import { readSqlFile } from './sqlFile.js';
 
-// Creating the tables and triggers and loading the demo data. migrate.js,
-// populate.js and dump.js run these from the npm scripts; nothing in the API
+// Creating the tables and triggers and loading the demo data. db.js and
+// start.js run these from the npm scripts; nothing in the API
 // calls them.
 
 // Children before parents, so dropping never breaks a foreign key.
@@ -67,21 +66,7 @@ export async function counts() {
   return result;
 }
 
-// The demo data npm run db:seed adds: the starting rows (accounts, visit
-// types, people waiting) and a morning of visits that already ended today.
-export function demoData(now = Date.now()) {
-  const base = seedTables();
-  const sample = sampleTables(now);
-  return {
-    ...base,
-    users: [...base.users, ...sample.users],
-    queueEntries: [...base.queueEntries, ...sample.queueEntries],
-    history: [...base.history, ...sample.history],
-    notifications: [...base.notifications, ...sample.notifications],
-  };
-}
-
-// The app's row shapes (as in seed.js and the API) split into table rows.
+// The app's row shapes (as in sampleData.js and the API) split into table rows.
 export function toTableRows({ users = [], services = [], queueEntries = [], history = [], notifications = [] }) {
   return {
     user_credentials: users.map(({ id, email, passwordHash, role }) => ({ id, email, passwordHash, role })),

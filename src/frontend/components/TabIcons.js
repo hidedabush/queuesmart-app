@@ -19,6 +19,27 @@ export function DashboardIcon({ color, size = 22 }) {
   );
 }
 
+// A head over shoulders.
+export function ProfileIcon({ color, size = 22 }) {
+  const head = Math.round(size * 0.4);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'space-between', paddingTop: 1 }}>
+      <View style={{ width: head, height: head, borderRadius: head / 2, borderWidth: 2, borderColor: color }} />
+      <View
+        style={{
+          width: size - 4,
+          height: Math.round(size * 0.35),
+          borderTopLeftRadius: size,
+          borderTopRightRadius: size,
+          borderWidth: 2,
+          borderBottomWidth: 0,
+          borderColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
 export function ServicesIcon({ color, size = 22 }) {
   return (
     <View style={{ width: size, height: size, justifyContent: 'space-between', paddingVertical: 3 }}>
