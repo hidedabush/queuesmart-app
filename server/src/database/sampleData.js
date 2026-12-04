@@ -1,11 +1,14 @@
-// The sample data `npm run db:populate` and `npm run db:reset` load: a
+﻿// The sample data `npm run db:populate` and `npm run db:reset` load: a
 // primary-care office that takes same-day walk-in visits. All people are
 // fictional. Every table gets at least 10 rows.
 //
 //   - 10 visit types (and so 10 queues), 2 of them closed
 //   - 14 accounts: the admin, the demo patient and 12 other patients
-//   - 30 finished visits on fixed past dates (Sep - Nov 2026), 10 of them the
-//     demo patient's, each with its queue entry, history row and notices
+//   - 42 finished visits on fixed past dates (Sep 8 - Dec 3 2026), 10 of
+//     them the demo patient's, each with its queue entry, history row and
+//     notices. Seen visits take realistic, varied times (VISIT_LENGTH), and
+//     every open visit type has 3+ of them, so the history-based wait
+//     estimate and the admin report have real numbers to work with
 //   - "today", worked out when the script runs, so the admin dashboard has
 //     numbers: 4 visits that already ended and 9 patients in line
 //
@@ -132,7 +135,29 @@ const PAST_VISITS = [
   ['2026-11-27', '11:45', 'p06', 's1', 'seen', 19],
   ['2026-11-30', '10:15', 'p07', 's3', 'seen', 11],
   ['2026-12-01', '15:05', 'p08', 's6', 'seen', 38],
+  // This week, so the admin report's default range (this month) has rows.
+  ['2026-12-01', '09:20', 'p09', 's2', 'seen', 15],
+  ['2026-12-01', '10:50', 'p10', 's9', 'seen', 12],
+  ['2026-12-01', '13:30', 'p11', 's1', 'seen', 22],
+  ['2026-12-02', '08:35', 'p12', 's10', 'seen', 3],
+  ['2026-12-02', '09:45', 'p01', 's3', 'seen', 9],
+  ['2026-12-02', '11:10', 'p02', 's2', 'seen', 19],
+  ['2026-12-02', '14:00', 'p03', 's7', 'no-show', 10],
+  ['2026-12-03', '08:55', 'p04', 's9', 'seen', 11],
+  ['2026-12-03', '10:20', 'p05', 's1', 'seen', 27],
+  ['2026-12-03', '12:40', 'p06', 's4', 'seen', 2],
+  ['2026-12-03', '15:10', 'p07', 's6', 'cancelled', 20],
+  ['2026-12-03', '16:00', 'p08', 's10', 'seen', 6],
 ];
+
+// How long a seen visit really takes, per visit type, in minutes. Different
+// from expectedDuration on purpose, as in a real office, so the
+// history-based wait estimate differs from the default one. Each visit adds
+// a small fixed variation (LENGTH_VARIATION) so the rows aren't identical.
+const VISIT_LENGTH = { s1: 20, s2: 26, s3: 7, s4: 8, s5: 12, s6: 38, s7: 6, s8: 25, s9: 18, s10: 4 };
+const LENGTH_VARIATION = [0, 3, -2, 5, -3, 1, -1, 4];
+const visitLength = (serviceId, index) =>
+  Math.max(2, VISIT_LENGTH[serviceId] + LENGTH_VARIATION[index % LENGTH_VARIATION.length]);
 
 // Visits that ended earlier today: [patient, service, outcome, minutes].
 const FINISHED_TODAY = [
@@ -208,12 +233,12 @@ export function sampleData(now = Date.now()) {
   }
 
   // scale < 1 shortens the visit, so today's fit between midnight and now.
-  function finishedVisit(id, user, service, outcome, minutes, joinedAt, scale = 1) {
+  function finishedVisit(id, user, service, outcome, minutes, joinedAt, length, scale = 1) {
     const span = (count) => Math.round(count * scale * MINUTE);
     const calledAt = outcome === 'seen' || outcome === 'no-show' ? joinedAt + span(minutes) : null;
     const leftAt =
       outcome === 'seen'
-        ? calledAt + span(service.expectedDuration)
+        ? calledAt + span(length)
         : outcome === 'no-show'
           ? calledAt + span(5)
           : joinedAt + span(minutes);
@@ -249,7 +274,8 @@ export function sampleData(now = Date.now()) {
 
   PAST_VISITS.forEach(([date, time, key, serviceId, outcome, minutes], index) => {
     const joinedAt = Date.parse(`${date}T${time}:00${OFFICE_OFFSET}`);
-    finishedVisit(`past-${String(index + 1).padStart(2, '0')}`, byKey[key], serviceById[serviceId], outcome, minutes, joinedAt);
+    const id = `past-${String(index + 1).padStart(2, '0')}`;
+    finishedVisit(id, byKey[key], serviceById[serviceId], outcome, minutes, joinedAt, visitLength(serviceId, index));
   });
 
   // Today's rows fall between midnight UTC (the day GET /stats reads) and
@@ -264,7 +290,8 @@ export function sampleData(now = Date.now()) {
   const tick = () => Math.round((clock += step));
 
   FINISHED_TODAY.forEach(([key, serviceId, outcome, minutes], index) => {
-    finishedVisit(`today-${index + 1}`, byKey[key], serviceById[serviceId], outcome, minutes, tick(), scale);
+    const length = visitLength(serviceId, index);
+    finishedVisit(`today-${index + 1}`, byKey[key], serviceById[serviceId], outcome, minutes, tick(), length, scale);
   });
 
   IN_LINE_NOW.forEach(([key, serviceId, reason, status], index) => {

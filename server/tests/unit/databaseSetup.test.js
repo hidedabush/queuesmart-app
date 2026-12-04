@@ -229,7 +229,7 @@ describe('demo data', () => {
     const later = sampleData(now + 3_600_000);
 
     const past = history.filter((row) => row.id.startsWith('h-past-'));
-    expect(past).toHaveLength(30);
+    expect(past).toHaveLength(42);
     expect(later.history.filter((row) => row.id.startsWith('h-past-'))).toEqual(past);
     expect(past.filter((row) => row.userId === 'u-patient')).toHaveLength(10);
 
@@ -247,6 +247,16 @@ describe('demo data', () => {
     const today = history.filter((row) => row.id.startsWith('h-today-'));
     expect(today.every((row) => row.date === '2026-12-04' && row.joinedAt >= now - 20 * 60_000 && row.leftAt < now)).toBe(true);
     expect(queueEntries.filter((entry) => !entry.leftAt).every((entry) => entry.arrivedAt < now)).toBe(true);
+  });
+
+  it('gives every open visit type 3+ seen visits whose real length differs from expectedDuration', () => {
+    const { services, history } = sampleData(Date.parse('2026-12-04T20:00:00Z'));
+    for (const service of services.filter((row) => row.isOpen)) {
+      const seen = history.filter((row) => row.serviceId === service.id && row.outcome === 'seen');
+      expect(seen.length, service.name).toBeGreaterThanOrEqual(3);
+      const average = seen.reduce((sum, row) => sum + (row.leftAt - row.calledAt), 0) / seen.length / 60_000;
+      expect(Math.round(average), service.name).not.toBe(service.expectedDuration);
+    }
   });
 
   it('leaves the demo patient out of line, with at most one place in line per patient', () => {

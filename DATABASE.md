@@ -16,9 +16,11 @@ Run from `server/`, with Docker Desktop open.
 `patient@queuesmart.test` / `Patient#2026`. The 12 other sample patients have no
 password.
 
-**Sample data:** 10 visit types and their queues, 14 accounts, 30 past visits
-(Sep–Dec 1 2026, 10 of them the demo patient's), and a "today" with 4
+**Sample data:** 10 visit types and their queues, 14 accounts, 42 past visits
+(Sep 8–Dec 3 2026, 10 of them the demo patient's), and a "today" with 4
 finished visits and 9 patients in line. Every table has at least 10 rows.
+Seen visits take realistic, varied times, so **Reports** and the wait estimate
+have real numbers. `npm run db:showcase` does the same as `db:reset`.
 
 ## Showing that the data persists (MySQL Workbench)
 
