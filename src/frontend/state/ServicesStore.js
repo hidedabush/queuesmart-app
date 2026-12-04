@@ -1,15 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as authApi from '../../api/auth';
 import {
-  ApiError,
-  clearAuthToken,
-  persistAuthToken,
-  restoreAuthToken,
-  setAuthToken,
+    ApiError,
+    clearAuthToken,
+    persistAuthToken,
+    restoreAuthToken,
+    setAuthToken,
 } from '../../api/client';
 import * as historyApi from '../../api/history';
 import * as notificationsApi from '../../api/notifications';
 import * as queueApi from '../../api/queue';
+import * as reportsApi from '../../api/reports';
 import * as servicesApi from '../../api/services';
 
 /**
@@ -204,6 +205,16 @@ export function ServicesProvider({ children }) {
     }
   }, [lostSession]);
 
+  const getReport = useCallback(async (filters) => {
+    try {
+      return await reportsApi.getReport(filters);
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      lostSession(error);
+      return asFailure(error);
+    }
+  }, [lostSession]);
+
   // Load once, then keep the board current. Only after sign-in.
   useEffect(() => {
     if (!role) return undefined;
@@ -285,6 +296,7 @@ export function ServicesProvider({ children }) {
 
       // Admin dashboard (server)
       stats,
+      getReport,
 
       // Front desk line (server)
       watchLine,
@@ -398,6 +410,7 @@ export function ServicesProvider({ children }) {
   }, [
     activeQueue,
     connectionError,
+    getReport,
     servicesLoaded,
     authReady,
     authRestoreError,

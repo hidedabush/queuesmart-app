@@ -135,6 +135,41 @@ describe('statistics API', () => {
   });
 });
 
+describe('admin reports API', () => {
+  it('filters participation and service activity by date and visit type', async () => {
+    const admin = await adminApi();
+    const report = await admin.get('/reports?from=2026-09-01&to=2026-09-30&serviceId=s4');
+
+    expect(report.status).toBe(200);
+    expect(report.body.filters).toEqual({ from: '2026-09-01', to: '2026-09-30', serviceId: 's4' });
+    expect(report.body.services).toHaveLength(1);
+    expect(report.body.services[0]).toMatchObject({
+      name: 'Vaccinations',
+      expectedDuration: 5,
+      served: 1,
+      usersServed: 1,
+      averageWaitMinutes: 25,
+    });
+    expect(report.body.participation[0]).toMatchObject({
+      customerName: 'Demo Patient',
+      email: 'patient@queuesmart.test',
+      serviceName: 'Vaccinations',
+      outcome: 'seen',
+    });
+    expect(report.body.participation[0]).not.toHaveProperty('reason');
+    expect(report.body.totals).toMatchObject({ served: 1, usersServed: 1 });
+  });
+
+  it('rejects invalid date ranges and prevents patients from reading reports', async () => {
+    const admin = await adminApi();
+    const patient = await userApi();
+
+    expect((await admin.get('/reports?from=2026-09-30&to=2026-09-01')).status).toBe(400);
+    expect((await patient.get('/reports')).status).toBe(403);
+    expect((await api().get('/reports')).status).toBe(401);
+  });
+});
+
 describe('patient queue API on the real app', () => {
   it('check-in, status and cancel reach the database and the live counts', async () => {
     const [admin, patient] = [await adminApi(), await userApi()];

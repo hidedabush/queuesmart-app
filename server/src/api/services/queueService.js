@@ -2,8 +2,8 @@ import * as queueRepo from '../../database/repositories/queueRepo.js';
 import * as servicesRepo from '../../database/repositories/servicesRepo.js';
 import { conflict, notFound } from '../errors.js';
 import { closeForEntry, notifyJoined, notifyLineChanged } from '../notifications/notificationService.js';
+import { estimateHistoricalWait } from './historicalWaitEstimate.js';
 import { recordOutcome } from './historyService.js';
-import { estimateWait } from './waitEstimate.js';
 import { HEAD_IN_AHEAD } from './lineRules.js';
 
 // Patient side of the queue. The front desk side (staffQueueService.js)
@@ -131,7 +131,7 @@ export async function joinQueue(userId, serviceId, reason) {
     orderedAfterJoin.findIndex((item) => item.id === entry.id) + 1;
 
   const peopleAhead = position - 1;
-  const estimatedWait = estimateWait(service, peopleAhead);
+  const estimatedWait = await estimateHistoricalWait(service, peopleAhead);
 
   await notifyJoined(entry, service, position, estimatedWait);
   await announceLineChange(serviceId);
@@ -177,7 +177,7 @@ export async function getMyQueue(userId) {
 
   const position = index + 1;
   const peopleAhead = position - 1;
-  const estimatedWait = estimateWait(service, peopleAhead);
+  const estimatedWait = await estimateHistoricalWait(service, peopleAhead);
 
   return {
     entry: toMyEntry(

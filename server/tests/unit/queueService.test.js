@@ -1,12 +1,31 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import * as db from '../fakes/db.js';
 import * as queueService from '../../src/api/services/queueService.js';
 import { statsForDate, today } from '../../src/api/services/statsService.js';
+import * as db from '../fakes/db.js';
 
 beforeEach(() => {
   db.reset();
 });
+
+// Replace seeded Sick Visit history with three controlled completed visits.
+function addHistoricalSickVisitDurations() {
+  db.all('history')
+    .filter((row) => row.serviceId === 's1')
+    .forEach((row) => db.remove('history', row.id));
+
+  [10, 20, 30].forEach((minutes, index) => {
+    const leftAt = Date.now() - index * 60_000;
+
+    db.insert('history', {
+      id: `h-queue-test-${index + 1}`,
+      serviceId: 's1',
+      calledAt: leftAt - minutes * 60_000,
+      leftAt,
+      outcome: 'seen',
+    });
+  });
+}
 
 describe('patient queue service', () => {
   describe('joinQueue', () => {
@@ -31,6 +50,21 @@ describe('patient queue service', () => {
 
       expect(result.entry.id).toBeTruthy();
       expect(result.entry.arrivedAt).toEqual(expect.any(Number));
+    });
+
+    it('uses historical visit durations when enough completed visits exist', async () => {
+      addHistoricalSickVisitDurations();
+
+      const result = await queueService.joinQueue(
+        'u-historical-test',
+        's1',
+        'Historical estimate test'
+      );
+
+      expect(result.entry.estimatedWait).toEqual({
+        low: 120,
+        high: 156,
+      });
     });
 
     it('rejects a second active check-in for the same patient', async () => {
@@ -81,6 +115,23 @@ describe('patient queue service', () => {
         status: 'waiting',
         position: 7,
         peopleAhead: 6,
+      });
+    });
+
+    it('uses historical visit durations when retrieving the patient queue', async () => {
+      addHistoricalSickVisitDurations();
+
+      await queueService.joinQueue(
+        'u-historical-test',
+        's1',
+        'Historical estimate test'
+      );
+
+      const result = await queueService.getMyQueue('u-historical-test');
+
+      expect(result.entry.estimatedWait).toEqual({
+        low: 120,
+        high: 156,
       });
     });
 

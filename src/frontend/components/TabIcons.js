@@ -1,4 +1,3 @@
-import React from 'react';
 import { View } from 'react-native';
 
 // Geometric glyphs built from Views, in the same style as the priority meter.
@@ -49,6 +48,16 @@ export function ServicesIcon({ color, size = 22 }) {
           <View style={{ width: 4, height: 4, backgroundColor: color }} />
           <View style={{ flex: 1, height: 2, marginLeft: 4, backgroundColor: color }} />
         </View>
+      ))}
+    </View>
+  );
+}
+
+export function ReportsIcon({ color, size = 22 }) {
+  return (
+    <View style={{ width: size, height: size, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', padding: 2 }}>
+      {[0.45, 0.75, 1].map((height, index) => (
+        <View key={index} style={{ width: 4, height: Math.round((size - 5) * height), backgroundColor: color }} />
       ))}
     </View>
   );
