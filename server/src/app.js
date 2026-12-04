@@ -5,15 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { errorHandler, notFoundHandler } from './api/middleware/errors.js';
 import { authRoutes } from './api/routes/authRoutes.js';
 import { historyRoutes } from './api/routes/historyRoutes.js';
-import { notificationRoutes } from './api/routes/notificationRoutes.js';
 import {
-  patientQueueRoutes,
-  patientServiceQueueRoutes,
-  servicesRoutes,
-  staffQueueRoutes,
-  staffServiceQueueRoutes,
-  statsRoutes,
+    patientQueueRoutes,
+    patientServiceQueueRoutes,
+    servicesRoutes,
+    staffQueueRoutes,
+    staffServiceQueueRoutes,
+    statsRoutes,
 } from './api/routes/index.js';
+import { notificationRoutes } from './api/routes/notificationRoutes.js';
+import { reportsRoutes } from './api/routes/reportsRoutes.js';
 
 // The Expo web build (npm run build:web in the project root writes it here).
 const WEB_BUILD = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/services', patientServiceQueueRoutes);
   app.use('/services', staffServiceQueueRoutes);
   app.use('/stats', statsRoutes);
+  app.use('/reports', reportsRoutes);
   // Staff routes come after the patient ones so /queue/me is never read as
   // an entry id.
   app.use('/queue', patientQueueRoutes);
