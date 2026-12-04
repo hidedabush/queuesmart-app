@@ -241,7 +241,7 @@ Internet ──https──> frontend   Caddy: the website + a free HTTPS certifi
 ```
 
 Only the frontend is open to the internet. On first start the backend creates
-the tables and triggers and adds the demo data. Later restarts keep the data.
+the tables and triggers and adds the sample data. Later restarts keep the data.
 
 **1. Create the VM** (Azure portal → Virtual machines → Create):
 - Image **Ubuntu Server 24.04 LTS**, size **B2s** (2 vCPU, 4 GB, about $0.05/hour)
@@ -268,7 +268,7 @@ For Expo Go, start Expo with `EXPO_PUBLIC_API_URL=https://<dns-name>/api`.
 **Day to day**
 - Update after a push: `git pull && docker compose -f docker-compose.prod.yml up -d --build`
 - Logs: `docker compose -f docker-compose.prod.yml logs -f backend`
-- Back to the demo data: `docker compose -f docker-compose.prod.yml down -v`, then `up -d`
+- Back to the sample data: `docker compose -f docker-compose.prod.yml exec backend npm run db:reset` (more in [DATABASE.md](DATABASE.md))
 - **When you're done: delete the VM's resource group** in the portal, so it
   stops using credit. Stopping the VM alone still bills the disk and IP.
 
@@ -290,6 +290,7 @@ queuesmart-app/queuesmart-app/         the actual Expo project (package.json liv
         (tabs)/                  tab bar group — the brackets are not part of the URL
           dashboard.js           → /admin/dashboard       front desk board: every line at a glance
           services.js            → /admin/services        visit types (list)
+          profile.js             → /admin/profile         staff account: password, log out
         services/
           [id].js                → /admin/services/new    add a visit type
                                  → /admin/services/s1     edit a visit type
