@@ -26,14 +26,23 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.js'],
-      // index.js only starts the listener; db.js and start.js only read the
-      // command line, run Docker and print (their logic is in setup.js);
-      // sampleData.js is data, not logic (tests/unit/databaseSetup.test.js
-      // still checks it).
-      exclude: ['src/index.js', 'src/database/start.js', 'src/database/db.js', 'src/database/sampleData.js'],
+      // index.js only starts the listener; db.js, start.js and showcase.js
+      // only read the command line, run Docker and print (their logic is in
+      // setup.js); testEmail.js only reads the command line and calls
+      // email.js; sampleData.js is data, not logic
+      // (tests/unit/databaseSetup.test.js still checks it).
+      exclude: [
+        'src/index.js',
+        'src/database/start.js',
+        'src/database/db.js',
+        'src/database/showcase.js',
+        'src/database/sampleData.js',
+        'src/api/notifications/testEmail.js',
+      ],
       reporter: ['text', 'html'],
-      // Brief target is 70-80%. The run fails if coverage drops below this.
-      thresholds: { lines: 75, functions: 75, branches: 75, statements: 75 },
+      // The brief asks for 70-80%; the team keeps it at 95% or more. The run
+      // fails if any of the four drops below this.
+      thresholds: { lines: 95, functions: 95, branches: 95, statements: 95 },
     },
   },
 });

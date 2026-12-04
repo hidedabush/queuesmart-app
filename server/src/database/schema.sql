@@ -103,7 +103,8 @@ CREATE TABLE IF NOT EXISTS notifications (
   type ENUM('joined', 'almost-up', 'called') NOT NULL,
   title VARCHAR(100) NOT NULL,
   message VARCHAR(255) NOT NULL,
-  -- ["in-app"], or ["in-app", "sms"] when the patient has a phone number.
+  -- ["in-app"], plus "sms" when the patient has a phone number and "email"
+  -- when the server has email set up (api/notifications/email.js).
   channels JSON NOT NULL,
   createdAt BIGINT NOT NULL,
   status ENUM('sent', 'viewed') NOT NULL DEFAULT 'sent',

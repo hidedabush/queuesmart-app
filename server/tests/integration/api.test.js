@@ -165,6 +165,22 @@ describe('admin reports API', () => {
     const patient = await userApi();
 
     expect((await admin.get('/reports?from=2026-09-30&to=2026-09-01')).status).toBe(400);
+
+    const badFrom = await admin.get('/reports?from=09-01-2026&to=2026-09-30');
+    expect(badFrom.status).toBe(400);
+    expect(badFrom.body.fields).toEqual({ from: 'Use a real date as YYYY-MM-DD.' });
+
+    const badTo = await admin.get('/reports?from=2026-09-01&to=2026-09-31');
+    expect(badTo.status).toBe(400);
+    expect(badTo.body.fields).toEqual({ to: 'Use a real date as YYYY-MM-DD.' });
+
+    const badService = await admin.get(`/reports?from=2026-09-01&to=2026-09-30&serviceId=${'x'.repeat(41)}`);
+    expect(badService.status).toBe(400);
+    expect(badService.body.fields).toEqual({ serviceId: 'Use a valid visit type.' });
+
+    const repeated = await admin.get('/reports?from=2026-09-01&from=2026-09-02&to=2026-09-30');
+    expect(repeated.status).toBe(400);
+    expect(repeated.body.fields.from).toBe('Use a real date as YYYY-MM-DD.');
     expect((await patient.get('/reports')).status).toBe(403);
     expect((await api().get('/reports')).status).toBe(401);
   });

@@ -258,6 +258,24 @@ describe('historyRepo', () => {
     });
   });
 
+  it('reads report rows for a date range, joined to the patient', async () => {
+    await historyRepo.listReportRows('2026-09-01', '2026-09-30');
+
+    const { text, params } = call(sql.query);
+    expect(text).toContain('JOIN user_credentials c ON c.id = h.userId');
+    expect(text).toContain('JOIN user_profiles p ON p.email = c.email');
+    expect(text).toMatch(/WHERE h\.date BETWEEN \? AND \? ORDER BY h\.leftAt DESC$/);
+    expect(params).toEqual(['2026-09-01', '2026-09-30']);
+  });
+
+  it('narrows report rows to one visit type', async () => {
+    await historyRepo.listReportRows('2026-09-01', '2026-09-30', 's4');
+
+    const { text, params } = call(sql.query);
+    expect(text).toContain('WHERE h.date BETWEEN ? AND ? AND h.serviceId = ? ORDER BY');
+    expect(params).toEqual(['2026-09-01', '2026-09-30', 's4']);
+  });
+
   it('writes a row with a new id', async () => {
     const row = await historyRepo.insert({ userId: 'u1', outcome: 'seen' });
     expect(row).toEqual({ id: 'h-new', userId: 'u1', outcome: 'seen' });

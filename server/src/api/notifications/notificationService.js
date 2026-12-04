@@ -2,15 +2,17 @@ import * as notificationRepo from '../../database/repositories/notificationRepo.
 import * as userRepo from '../../database/repositories/userRepo.js';
 import { notFound } from '../errors.js';
 import { HEAD_IN_AHEAD } from '../services/lineRules.js';
+import { emailEnabled, sendEmail } from './email.js';
 import { almostUpMessage, calledMessage, joinedMessage } from './messages.js';
 
 /**
  * The "Notification component" from the A1 container diagram: decides who to
  * tell and when. Notifications are stored for the app to show as a popup and
- * in the bell list. Nothing is really sent: a patient with a phone number
- * only gets the "sms" channel label and a log line, because A1's SMS provider
- * is an external system we do not call yet. Messages never include the
- * reason for the visit.
+ * in the bell list. No text message is really sent: a patient with a phone
+ * number only gets the "sms" channel label and a log line, because A1's SMS provider
+ * is an external system we do not call yet. When SMTP is set up in .env
+ * (email.js), each notification is also emailed and gets the "email"
+ * channel. Messages never include the reason for the visit.
  *
  * The queue code calls these after it changes a line:
  *   notifyJoined      a patient checked in
@@ -39,6 +41,7 @@ async function create(entry, type, service, text) {
   if (!user) return null;
 
   const channels = user.phone ? ['in-app', 'sms'] : ['in-app'];
+  if (emailEnabled()) channels.push('email');
   const row = await notificationRepo.insert({
     userId: user.id,
     type,
@@ -54,6 +57,9 @@ async function create(entry, type, service, text) {
   if (channels.includes('sms') && !process.env.VITEST) {
     console.log(`[sms -> ***${user.phone.slice(-4)}] ${row.title}. ${row.message}`);
   }
+  // Not awaited, so a slow mail server never holds up the line. sendEmail
+  // logs its own failures and never rejects.
+  if (channels.includes('email')) sendEmail(user.email, text);
   return toPublicNotification(row);
 }
 

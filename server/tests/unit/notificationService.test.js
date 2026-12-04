@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as notifications from '../../src/api/notifications/notificationService.js';
 import * as db from '../fakes/db.js';
 
@@ -6,6 +6,11 @@ import * as db from '../fakes/db.js';
 const sickVisit = { id: 's1', name: 'Sick Visit' };
 const entry = (number) => db.find('queueEntries', `q-seed-${number}`);
 const line = (numbers) => numbers.map(entry);
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
 const sentTo = (userId) => db.all('notifications').filter((row) => row.userId === userId);
 
 describe('notifyJoined', () => {
@@ -35,6 +40,25 @@ describe('notifyJoined', () => {
     const withPhone = { ...entry(1), id: 'q-test', userId: 'u-patient' };
     const sent = await notifications.notifyJoined(withPhone, sickVisit, 1, null);
     expect(sent.channels).toEqual(['in-app', 'sms']);
+  });
+
+  it('logs the sms with only the last four digits outside the tests', async () => {
+    vi.stubEnv('VITEST', '');
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const withPhone = { ...entry(1), id: 'q-test', userId: 'u-patient' };
+
+    await notifications.notifyJoined(withPhone, sickVisit, 1, null);
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toMatch(/^\[sms -> \*\*\*\d{4}\] Sick Visit: you’re checked in\./);
+  });
+
+  it('shortens a long visit type name so the title fits its column', async () => {
+    const longName = 'A'.repeat(100);
+    const sent = await notifications.notifyJoined(entry(1), { id: 's1', name: longName }, 1, null);
+
+    expect(sent.title).toBe(`${'A'.repeat(59)}…: you’re checked in`);
+    expect(sent.title.length).toBeLessThanOrEqual(100);
   });
 
   it('skips a patient with no account', async () => {
