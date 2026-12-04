@@ -1,8 +1,8 @@
 import * as queueRepo from '../../database/repositories/queueRepo.js';
 import * as servicesRepo from '../../database/repositories/servicesRepo.js';
 import { conflict, notFound } from '../errors.js';
+import { estimateHistoricalWait } from './historicalWaitEstimate.js';
 import { DEFAULT_CAPACITY } from './officeRules.js';
-import { estimateWait } from './waitEstimate.js';
 
 /**
  * Service management module (visit types). `waiting`, `hasCalled` and
@@ -11,11 +11,13 @@ import { estimateWait } from './waitEstimate.js';
  */
 async function withLine(service) {
   const waiting = (await queueRepo.listWaiting(service.id)).length;
+  const estimatedWait = await estimateHistoricalWait(service, waiting);
+
   return {
     ...service,
     waiting,
     hasCalled: Boolean(await queueRepo.findCalled(service.id)),
-    estimatedWait: estimateWait(service, waiting),
+    estimatedWait,
   };
 }
 

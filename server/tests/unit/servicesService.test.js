@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as services from '../../src/api/services/servicesService.js';
+import * as db from '../fakes/db.js';
 import { addToLine, clearLine, validService } from '../helpers.js';
 
 const conflictCode = (code) => expect.objectContaining({ status: 409, code });
@@ -10,6 +11,34 @@ describe('service management', () => {
     expect(list).toHaveLength(5);
     const sick = list.find((s) => s.id === 's1');
     expect(sick).toMatchObject({ waiting: 6, hasCalled: false, estimatedWait: { low: 90, high: 117 } });
+  });
+
+  it('uses historical visit durations when enough completed visits exist', async () => {
+    // Remove the seeded Sick Visit history so this test controls all three samples.
+    db.all('history')
+      .filter((row) => row.serviceId === 's1')
+      .forEach((row) => db.remove('history', row.id));
+
+    // Three completed visits with durations of 10, 20, and 30 minutes.
+    const durations = [10, 20, 30];
+
+    durations.forEach((minutes, index) => {
+      const leftAt = Date.now() - index * 60_000;
+
+      db.insert('history', {
+        id: `h-service-test-${index + 1}`,
+        serviceId: 's1',
+        calledAt: leftAt - minutes * 60_000,
+        leftAt,
+        outcome: 'seen',
+      });
+    });
+
+    const list = await services.listServices();
+    const sick = list.find((service) => service.id === 's1');
+
+    // Average duration = 20 minutes; six people are waiting.
+    expect(sick.estimatedWait).toEqual({ low: 120, high: 156 });
   });
 
   it('counts a called patient separately from the waiting ones', async () => {

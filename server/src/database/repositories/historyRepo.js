@@ -13,6 +13,21 @@ export function listByUser(userId) {
   return query('SELECT * FROM visit_history WHERE userId = ? ORDER BY leftAt DESC', [userId]);
 }
 
+// Recent completed visits for one service, newest first.
+export function listRecentServedByService(serviceId, limit = 20) {
+  return query(
+    `SELECT calledAt, leftAt
+     FROM visit_history
+     WHERE serviceId = ?
+       AND outcome = 'seen'
+       AND calledAt IS NOT NULL
+       AND leftAt > calledAt
+     ORDER BY leftAt DESC
+     LIMIT ?`,
+    [serviceId, limit]
+  );
+}
+
 export async function insert(row) {
   const history = { ...row, id: nextId('h') };
   await query('INSERT INTO visit_history SET ?', [history]);
