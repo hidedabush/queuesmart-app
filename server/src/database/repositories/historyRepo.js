@@ -8,6 +8,23 @@ export function listByDate(date) {
   return query('SELECT * FROM visit_history WHERE date = ?', [date]);
 }
 
+export function listReportRows(from, to, serviceId) {
+  const serviceFilter = serviceId ? ' AND h.serviceId = ?' : '';
+  const params = serviceId ? [from, to, serviceId] : [from, to];
+
+  return query(
+    `SELECT h.id, h.userId, c.email, p.fullName AS customerName,
+            h.serviceId, h.serviceName, h.date, h.joinedAt, h.calledAt,
+            h.leftAt, h.outcome
+     FROM visit_history h
+     JOIN user_credentials c ON c.id = h.userId
+     JOIN user_profiles p ON p.email = c.email
+     WHERE h.date BETWEEN ? AND ?${serviceFilter}
+     ORDER BY h.leftAt DESC`,
+    params
+  );
+}
+
 // Every row for one patient, newest first.
 export function listByUser(userId) {
   return query('SELECT * FROM visit_history WHERE userId = ? ORDER BY leftAt DESC', [userId]);

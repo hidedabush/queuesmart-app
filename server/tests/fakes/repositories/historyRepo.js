@@ -6,6 +6,21 @@ export async function listByDate(date) {
   return db.all('history').filter((row) => row.date === date);
 }
 
+export async function listReportRows(from, to, serviceId) {
+  return db
+    .all('history')
+    .filter((row) => row.date >= from && row.date <= to && (!serviceId || row.serviceId === serviceId))
+    .sort((a, b) => b.leftAt - a.leftAt)
+    .map((row) => {
+      const customer = db.find('users', row.userId);
+      return {
+        ...row,
+        email: customer?.email ?? '',
+        customerName: customer?.name ?? 'Unknown customer',
+      };
+    });
+}
+
 // Every row for one patient, newest first.
 export async function listByUser(userId) {
   return db
