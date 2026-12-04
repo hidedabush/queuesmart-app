@@ -296,4 +296,50 @@ describe("historyRepo", () => {
     const onDate = (await historyRepo.listByDate("2026-01-15")).map((item) => item.id);
     expect(onDate).toEqual(expect.arrayContaining([older.id, newer.id]));
   });
+
+  it("lists only recent completed visits for the requested service", async () => {
+    const base = Date.now();
+    const durations = [10, 20, 30];
+
+    for (const [index, minutes] of durations.entries()) {
+      const leftAt = base - index * 60_000;
+
+      await historyRepo.insert({
+        userId: user.id,
+        serviceId: service.id,
+        serviceName,
+        date: "2026-01-15",
+        joinedAt: leftAt - minutes * 60_000,
+        calledAt: leftAt - minutes * 60_000,
+        leftAt,
+        outcome: "seen",
+      });
+    }
+
+    // This completed-time record must not appear in the results.
+    await historyRepo.insert({
+      userId: user.id,
+      serviceId: service.id,
+      serviceName,
+      date: "2026-01-15",
+      joinedAt: base - 90 * 60_000,
+      calledAt: base - 90 * 60_000,
+      leftAt: base,
+      outcome: "cancelled",
+    });
+
+    const visits = await historyRepo.listRecentServedByService(service.id);
+
+    expect(visits).toHaveLength(3);
+    expect(visits.map((visit) => visit.leftAt)).toEqual([
+      base,
+      base - 60_000,
+      base - 120_000,
+    ]);
+    expect(visits.map((visit) => visit.leftAt - visit.calledAt)).toEqual([
+      10 * 60_000,
+      20 * 60_000,
+      30 * 60_000,
+    ]);
+  });
 });

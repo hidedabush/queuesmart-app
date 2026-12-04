@@ -14,6 +14,21 @@ export async function listByUser(userId) {
     .sort((a, b) => b.leftAt - a.leftAt);
 }
 
+// Recent completed visits for one service, newest first.
+export async function listRecentServedByService(serviceId, limit = 20) {
+  return db
+    .all('history')
+    .filter(
+      (row) =>
+        row.serviceId === serviceId &&
+        row.outcome === 'seen' &&
+        row.calledAt != null &&
+        row.leftAt > row.calledAt
+    )
+    .sort((a, b) => b.leftAt - a.leftAt)
+    .slice(0, limit);
+}
+
 export async function insert(row) {
   return db.insert('history', { ...row, id: db.nextId('h') });
 }

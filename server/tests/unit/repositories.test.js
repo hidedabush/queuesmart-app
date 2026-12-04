@@ -249,6 +249,15 @@ describe('historyRepo', () => {
     expect(call(sql.query, 1).text).toMatch(/ORDER BY leftAt DESC$/);
   });
 
+  it('reads recent completed visits for one service', async () => {
+    await historyRepo.listRecentServedByService('s1');
+
+    expect(call(sql.query)).toEqual({
+      text: "SELECT calledAt, leftAt FROM visit_history WHERE serviceId = ? AND outcome = 'seen' AND calledAt IS NOT NULL AND leftAt > calledAt ORDER BY leftAt DESC LIMIT ?",
+      params: ['s1', 20],
+    });
+  });
+
   it('writes a row with a new id', async () => {
     const row = await historyRepo.insert({ userId: 'u1', outcome: 'seen' });
     expect(row).toEqual({ id: 'h-new', userId: 'u1', outcome: 'seen' });
