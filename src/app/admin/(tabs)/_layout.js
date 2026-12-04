@@ -1,11 +1,11 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { useLayout } from '../../../frontend/hooks/useLayout';
-import { DashboardIcon, ServicesIcon } from '../../../frontend/components/TabIcons';
+import { DashboardIcon, ProfileIcon, ServicesIcon } from '../../../frontend/components/TabIcons';
 import { colors, fonts, headerOptions, layout } from '../../../frontend/theme';
 
 /**
- * The two top-level admin destinations. Bottom tab bar on phones, where it
+ * The three top-level admin destinations. Bottom tab bar on phones, where it
  * sits under the thumb; a left sidebar on wide screens, where a bottom bar
  * would stretch across the whole display.
  */
@@ -48,6 +48,13 @@ export default function AdminTabs() {
         options={{
           title: 'Visit types',
           tabBarIcon: ({ color }) => <ServicesIcon color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color }) => <ProfileIcon color={color} />,
         }}
       />
     </Tabs>
