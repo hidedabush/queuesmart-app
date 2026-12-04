@@ -34,6 +34,12 @@ services:
       NODE_ENV: production
       DATABASE_URL: mysql://queuesmart:${MYSQL_PASSWORD}@database:3306/queuesmart
       JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      # Optional email notifications; empty means in-app only.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       database:
         condition: service_healthy
