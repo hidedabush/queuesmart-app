@@ -48,6 +48,8 @@ describe('mysql connection', () => {
       uri: DATABASE_URL,
       connectionLimit: 5,
       dateStrings: true,
+      enableKeepAlive: true,
+      connectTimeout: 15_000,
     });
   });
 
