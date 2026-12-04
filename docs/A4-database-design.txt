@@ -107,7 +107,7 @@
 -------------------------------------------------------------------------------
 
  The exact statements are in server/src/database/schema.sql (run by
- `npm run db:migrate`). Primary keys (PK), foreign keys (FK) and other keys:
+ `npm run db:start`). Primary keys (PK), foreign keys (FK) and other keys:
 
  Table             PK      FK                                      Other keys
  ----------------  ------  --------------------------------------  ----------------------------
@@ -206,11 +206,10 @@
                     client does
    signals.js       reads a trigger's "<code>|<text>" refusal
    setup.js         create/drop tables and triggers, load data
-   migrate.js       npm run db:migrate | db:seed | db:reset | db:empty |
-                    db:load
-   seed.js          demo data
-   mock/activity.js, populate.js, live.js, dumpSql.js, dump.js
-                    sample data and the dump (section 11)
+   db.js            npm run db:populate | db:reset | db:empty | db:status |
+                    db:restart (section 11)
+   sampleData.js    the sample data (section 11)
+   start.js         npm run db:start: Docker, tables, sample data if empty
    repositories/    every SQL query in the app: userRepo, servicesRepo,
                     queueRepo, historyRepo, notificationRepo
 
@@ -242,16 +241,13 @@
                                        column renames, booleans
    tests/unit/mysqlConnection.test.js  pool options, transactions commit and
                                        roll back
-   tests/unit/databaseSetup.test.js    schema, table order, demo data
+   tests/unit/databaseSetup.test.js    schema, table order, sample data
    tests/unit/notificationService.test.js
    tests/integration/notifications.test.js
    tests/mysql/repositories.test.js    against MySQL (npm run test:mysql)
 
  Added with the triggers and sample data (sections 10 and 11):
    tests/unit/databaseSetup.test.js    also .sql reading and the triggers
-   tests/unit/dump.test.js             the dump
-   tests/unit/mockActivity.test.js     populate and live, on the in-memory
-                                       tables through the real services
    tests/unit/errorHandler.test.js     a trigger refusal becomes a 409
    tests/mysql/triggers.test.js        every trigger against MySQL
 
@@ -271,7 +267,7 @@
  10. TRIGGERS: WHAT THE DATABASE DOES WHEN A ROW CHANGES
 -------------------------------------------------------------------------------
 
- server/src/database/triggers.sql, run by `npm run db:migrate` after
+ server/src/database/triggers.sql, run by `npm run db:start` after
  schema.sql. The services check the same rules first and answer with a clear
  message; the triggers make the rules hold for every writer (the API, the
  scripts, Workbench, or two requests that race past the service's check).
@@ -319,46 +315,43 @@
 
  MySQL with binary logging on (the default): a user without SUPER can
  only create triggers when the server setting log_bin_trust_function_creators
- is on. `npm run db:migrate` says so if that is the problem.
+ is on. `npm run db:start` and db.js say so if that is the problem.
 
 
 -------------------------------------------------------------------------------
- 11. SAMPLE DATA: EMPTY DATABASE, POPULATE, LIVE, DUMP
+ 11. SAMPLE DATA AND DATABASE COMMANDS (DATABASE.md)
 -------------------------------------------------------------------------------
 
-   npm run db:empty     DELETES every table and all data, then creates them
-                        again, empty (db:reset does the same and reseeds)
-   npm run db:populate  adds sample data on top of what is there:
-                          - an empty database first gets the demo data
-                            (db:seed: demo accounts, 5 visit types, people
-                            waiting, a finished morning)
-                          - then, on every open line, 3-6 visits that already
-                            ended today (new front-desk patients, their
-                            finished entry, history row and read notices)
-                          - and 1-3 patients checking in now, through the
-                            app's own check-in (queueService.joinQueue)
-                        All times are relative to now, so "today" on the
-                        admin dashboard always has numbers. Run it again to
-                        add more. `-- --seed 42` repeats a run.
-   npm run db:live      keeps the office moving: every few seconds a patient
-                        checks in, is called, is seen or a no-show, or
-                        cancels, through queueService and staffQueueService,
-                        so history and notifications are written as for a
-                        real patient. Prints each event and the day's
-                        statistics. Ctrl+C stops.
-                        `-- --every 3 --ticks 50 --seed 7`
-   npm run db:dump      writes every table to server/src/database/dump.sql
-                        (or `-- file.sql`); no mysqldump needed
-   npm run db:load      REPLACES every table with that dump (or `-- file.sql`)
+ Run from server/ (server/src/database/db.js and start.js):
+
    npm run db:start     starts MySQL 8.4 in Docker (server/docker-compose.yml),
-                        creates the tables and adds the demo data if empty
+                        creates the tables and adds the sample data if empty
+   npm run db:populate  loads the sample data into an EMPTY database; refuses
+                        (and changes nothing) if there is data
+   npm run db:reset     DELETES every table and all data, rebuilds them and
+                        loads the sample data
+   npm run db:empty     DELETES every table and all data, rebuilds them empty
+   npm run db:status    row counts per table and the newest accounts,
+                        check-ins and finished visits
+   npm run db:restart   restarts the MySQL container (the data lives in a
+                        Docker volume, so it stays), then prints db:status
 
- A step that is refused (a closed or full line) is printed, not thrown,
- because refusing it is the point.
+ The sample data (server/src/database/sampleData.js) has at least 10 rows in
+ every table:
+   - 10 visit types and their 10 queues (Prescription Refill and Allergy
+     Consultation closed)
+   - 14 accounts (credentials + profiles): the admin
+     (admin@queuesmart.test / Admin#2026), the demo patient
+     (patient@queuesmart.test / Patient#2026) and 12 front-desk patients
+     with no password
+   - 30 finished visits on fixed dates (Sep 8 - Dec 1 2026), 10 of them the
+     demo patient's, each with its finished queue entry, history row and
+     read notices. These are identical after every reset.
+   - "today", from the time the command runs: 4 visits that already ended
+     and 9 patients in line (one being called), so the admin dashboard has
+     numbers. The demo patient is not in line, so they can check in.
 
- The dump lists DROP TABLE, CREATE TABLE, the rows, and then the triggers, as
- mysqldump does, so loading it does not run the triggers on the rows. It also
- loads with `mysql -h HOST -P PORT -u USER -p DB < dump.sql` and in
- Workbench. The committed dump.sql was made from an empty database with
- db:empty, db:populate (seeds 42 and 43) and 30 db:live events, so its dates
- are the day it was made; use db:populate for data dated today.
+ The rows go in through the triggers like any other writer; finished
+ entries are records, not check-ins, so trigger T5 lets them through.
+ Persistence: MySQL keeps the data in a Docker volume, so it survives
+ db:restart, db:down / db:start and restarting the API.

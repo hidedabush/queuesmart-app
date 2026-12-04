@@ -185,8 +185,8 @@ Run these from `server/`.
 | `npm run db:start` | Starts the database (Docker) and creates any missing tables. Safe to run any time. |
 | `npm run db:down` | Stops the Docker database. Your data is kept. |
 | `npm run dev` | Runs the server and restarts it when you save a file. |
-| `npm run db:migrate` | Creates new tables and triggers after a `git pull` that changed `schema.sql` or `triggers.sql`. |
-| `npm run db:reset` | **Deletes all your data**, rebuilds the tables and adds the demo data again. Use it after a change to an existing table. |
+| `npm run db:reset` | **Deletes all your data**, rebuilds the tables and adds the sample data again. Use it after a change to an existing table. |
+| `npm run db:populate`, `db:empty`, `db:status`, `db:restart` | See [DATABASE.md](DATABASE.md). |
 | `npm test` | Unit and API tests. They need no database. |
 | `npm run test:mysql` | Checks the real SQL against your database. Run it after changing anything in `src/database/`. |
 
@@ -198,14 +198,6 @@ To wipe the Docker database completely, run `docker compose down -v` in
 Add a connection with **Hostname** `127.0.0.1`, **Port** `3306`, **Username**
 `root`, and **Default Schema** `queuesmart`. The password is `queuesmart` for
 the Docker database, or your own root password for a manual install.
-
-## Sharing data
-
-Everyone's database is separate. To give a teammate your exact data:
-
-1. You: `npm run db:dump`. It writes `server/src/database/dump.sql`. Commit
-   it, or send the file.
-2. Them: `npm run db:load`. **This replaces all of their data** with yours.
 
 ---
 

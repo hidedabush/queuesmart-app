@@ -1,4 +1,4 @@
-import { seedTables } from '../../src/database/seed.js';
+import { seedTables } from './seedTables.js';
 
 /**
  * In-memory copy of the MySQL tables, for tests only. `npm test` swaps the

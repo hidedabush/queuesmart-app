@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { sampleTables, seedTables } from '../../src/database/seed.js';
+import { sampleData } from '../../src/database/sampleData.js';
+import { seedTables } from '../fakes/seedTables.js';
 import { signalOf } from '../../src/database/signals.js';
 import { splitSql } from '../../src/database/sqlFile.js';
 
@@ -208,27 +209,49 @@ describe('demo data', () => {
     expect(counts).toMatchObject({ services: 5, queues: 5, user_credentials: 0 });
   });
 
-  it('adds a finished day of visits for the dashboard', () => {
-    const now = Date.parse('2026-11-04T20:00:00Z');
-    const sample = sampleTables(now);
+  it('db:populate sample data: 10+ rows in every table, the two demo logins kept', () => {
+    const now = Date.parse('2026-12-04T20:00:00Z');
+    const rows = setup.toTableRows(sampleData(now));
 
-    expect(sample.history).toHaveLength(8);
-    expect(sample.history.every((row) => row.date === '2026-11-04' && row.leftAt < now)).toBe(true);
-    sample.queueEntries.forEach((entry, index) => {
-      expect(entry.leftAt).toBe(sample.history[index].leftAt);
-      expect(['served', 'no-show', 'canceled', 'removed']).toContain(entry.status);
-    });
-    expect(new Set(sample.users.map((u) => u.email)).size).toBe(8);
-    expect(sample.notifications).toHaveLength(8 + 5);
-    expect(sample.notifications.every((row) => row.read && row.entryId.startsWith('q-sample-'))).toBe(true);
+    for (const [table, list] of Object.entries(rows)) {
+      expect(list.length, table).toBeGreaterThanOrEqual(10);
+      expect(new Set(list.map((row) => row.id ?? row.email)).size, `${table} ids`).toBe(list.length);
+    }
+    expect(rows.user_credentials.filter((row) => row.passwordHash)).toEqual([
+      expect.objectContaining({ id: 'u-admin', email: 'admin@queuesmart.test', role: 'admin' }),
+      expect.objectContaining({ id: 'u-patient', email: 'patient@queuesmart.test', role: 'user' }),
+    ]);
   });
 
-  it('db:seed adds the starting rows and the finished day together', () => {
-    const now = Date.parse('2026-11-04T20:00:00Z');
-    const data = setup.demoData(now);
+  it('keeps the past fixed and puts today between midnight UTC and now', () => {
+    const now = Date.parse('2026-12-04T20:00:00Z');
+    const { history, queueEntries } = sampleData(now);
+    const later = sampleData(now + 3_600_000);
 
-    expect(data.users).toHaveLength(seedTables().users.length + 8);
-    expect(data.history).toHaveLength(3 + 8);
-    expect(data.services).toHaveLength(5);
+    const past = history.filter((row) => row.id.startsWith('h-past-'));
+    expect(past).toHaveLength(30);
+    expect(later.history.filter((row) => row.id.startsWith('h-past-'))).toEqual(past);
+    expect(past.filter((row) => row.userId === 'u-patient')).toHaveLength(10);
+
+    const today = history.filter((row) => row.id.startsWith('h-today-'));
+    expect(today.every((row) => row.date === '2026-12-04' && row.leftAt < now)).toBe(true);
+    for (const entry of queueEntries) {
+      expect(entry.arrivedAt).toBeLessThan(now);
+      if (entry.leftAt) expect(entry.leftAt).toBeGreaterThanOrEqual(entry.arrivedAt);
+    }
+  });
+
+  it('fits today in when the day has only just started', () => {
+    const now = Date.parse('2026-12-04T00:20:00Z');
+    const { history, queueEntries } = sampleData(now);
+    const today = history.filter((row) => row.id.startsWith('h-today-'));
+    expect(today.every((row) => row.date === '2026-12-04' && row.joinedAt >= now - 20 * 60_000 && row.leftAt < now)).toBe(true);
+    expect(queueEntries.filter((entry) => !entry.leftAt).every((entry) => entry.arrivedAt < now)).toBe(true);
+  });
+
+  it('leaves the demo patient out of line, with at most one place in line per patient', () => {
+    const inLine = sampleData().queueEntries.filter((entry) => ['waiting', 'called'].includes(entry.status));
+    expect(inLine.some((entry) => entry.userId === 'u-patient')).toBe(false);
+    expect(new Set(inLine.map((entry) => entry.userId)).size).toBe(inLine.length);
   });
 });

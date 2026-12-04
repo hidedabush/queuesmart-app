@@ -26,19 +26,11 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.js'],
-      // index.js only starts the listener; migrate, populate, live and dump
-      // only read the command line and print (their logic is in setup.js,
-      // mock/activity.js and dumpSql.js); start.js only runs Docker and
-      // migrate for npm run db:start; seed.js is data, not logic.
-      exclude: [
-        'src/index.js',
-        'src/database/start.js',
-        'src/database/migrate.js',
-        'src/database/populate.js',
-        'src/database/live.js',
-        'src/database/dump.js',
-        'src/database/seed.js',
-      ],
+      // index.js only starts the listener; db.js and start.js only read the
+      // command line, run Docker and print (their logic is in setup.js);
+      // sampleData.js is data, not logic (tests/unit/databaseSetup.test.js
+      // still checks it).
+      exclude: ['src/index.js', 'src/database/start.js', 'src/database/db.js', 'src/database/sampleData.js'],
       reporter: ['text', 'html'],
       // Brief target is 70-80%. The run fails if coverage drops below this.
       thresholds: { lines: 75, functions: 75, branches: 75, statements: 75 },
