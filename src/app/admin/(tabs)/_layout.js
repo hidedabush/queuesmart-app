@@ -1,7 +1,6 @@
-import React from 'react';
 import { Tabs } from 'expo-router';
+import { DashboardIcon, ReportsIcon, ServicesIcon } from '../../../frontend/components/TabIcons';
 import { useLayout } from '../../../frontend/hooks/useLayout';
-import { DashboardIcon, ServicesIcon } from '../../../frontend/components/TabIcons';
 import { colors, fonts, headerOptions, layout } from '../../../frontend/theme';
 
 /**
@@ -48,6 +47,13 @@ export default function AdminTabs() {
         options={{
           title: 'Visit types',
           tabBarIcon: ({ color }) => <ServicesIcon color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Reports',
+          tabBarIcon: ({ color }) => <ReportsIcon color={color} />,
         }}
       />
     </Tabs>
