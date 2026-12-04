@@ -16,6 +16,10 @@ services:
       MYSQL_DATABASE: queuesmart
       MYSQL_USER: queuesmart
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set it in .env}
+    # Only the VM itself can reach this port (not the internet): connect with
+    # MySQL Workbench over SSH to see the live data.
+    ports:
+      - "127.0.0.1:3306:3306"
     volumes:
       - db-data:/var/lib/mysql
     healthcheck:
